@@ -2,9 +2,19 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>HUD Kacamata AI</title>
   <style>
+    :root {
+      --hud-accent: #00ff9d;
+      --hud-text: #ffffff;
+      --hud-dim: #5da889;
+      --hud-heard: #b8e6d3;
+      --hud-badge-bg: #0f2c20;
+      --hud-badge-border: #00ff9d44;
+      --mx: 1;
+      --my: 1;
+    }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body {
       margin: 0; background: #050505; color: #00ff9d;
@@ -13,6 +23,10 @@
     .panel {
       border: 1px solid #16382b; background: #0a120f;
       border-radius: 12px; padding: 14px; margin-bottom: 12px;
+    }
+    .section-title {
+      font-size: 11px; letter-spacing: 0.8px; text-transform: uppercase;
+      color: #5da889; margin: 10px 0 8px; padding-top: 10px; border-top: 1px solid #16382b;
     }
     label { font-size: 12px; color: #7cc9a8; display: block; margin-bottom: 4px; }
     input, select, button {
@@ -27,44 +41,150 @@
     button.secondary {
       background: #133326; color: #b8f5dc; border: 1px solid #266149;
     }
+    button.hud-launch {
+      background: #0e2e22; color: #00ff9d; border: 1px solid #00ff9d88;
+    }
     button.stop { background: #ff4d4d; color: #fff; }
     button:disabled { opacity: 0.55; cursor: not-allowed; }
     .preset-row {
       display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px;
     }
-    button.preset {
+    button.preset, button.pill-toggle {
       width: auto; margin-bottom: 0; padding: 6px 10px; font-size: 12px; font-weight: 600;
       background: #0f261d; color: #9ee8c9; border: 1px solid #21523f; border-radius: 999px;
     }
-    button.preset.active {
+    button.preset.active, button.pill-toggle.active {
       background: #00ff9d; color: #03140d; border-color: #00ff9d;
     }
+    .optics-row {
+      display: flex; gap: 6px; margin-bottom: 10px;
+    }
+    .optics-row button {
+      flex: 1; border-radius: 8px; padding: 8px 6px;
+    }
     .hint { font-size: 11px; color: #6fa88f; margin: -6px 0 10px; }
+
+    /* Kotak Output HUD (Mode Normal) */
     .hud-box {
       flex: 1; border: 1px solid #00ff9d55; background: #030705;
       border-radius: 14px; padding: 16px;
       display: flex; flex-direction: column; justify-content: space-between;
     }
-    .tag { font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: #5da889; }
-    .heard { color: #b8e6d3; font-size: 13px; margin: 4px 0 12px; min-height: 18px; }
+    .hud-content {
+      flex: 1;
+      transform: scaleX(var(--mx)) scaleY(var(--my));
+      transform-origin: center center;
+      transition: transform 0.15s ease;
+    }
+    .tag { font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: var(--hud-dim); }
+    .heard { color: var(--hud-heard); font-size: 13px; margin: 4px 0 12px; min-height: 18px; }
     .inti {
-      display: inline-block; background: #0f2c20; color: #00ff9d;
-      border: 1px solid #00ff9d44; border-radius: 6px; padding: 4px 8px;
+      display: inline-block; background: var(--hud-badge-bg); color: var(--hud-accent);
+      border: 1px solid var(--hud-badge-border); border-radius: 6px; padding: 4px 8px;
       font-size: 13px; font-weight: 600; margin: 4px 0 12px;
     }
-    .arti { color: #ffffff; font-size: 19px; font-weight: 600; margin: 4px 0 14px; line-height: 1.35; }
+    .arti {
+      color: var(--hud-text); font-size: 19px; font-weight: 600;
+      margin: 4px 0 14px; line-height: 1.35;
+    }
     .suggestion {
-      background: #0d2119; border-left: 3px solid #00ff9d; color: #eafff6;
+      background: #0d2119; border-left: 3px solid var(--hud-accent); color: var(--hud-text);
       padding: 10px 12px; border-radius: 6px; margin-bottom: 8px;
       font-size: 15px; line-height: 1.35;
     }
-    .status {
-      font-size: 12px; color: #7ac9a6; text-align: center;
+
+    .hud-footer {
       margin-top: 12px; padding-top: 10px; border-top: 1px solid #16382b;
+      transition: opacity 0.2s ease;
+    }
+    .status-line {
+      display: flex; justify-content: center; align-items: center; gap: 6px; flex-wrap: wrap;
+      font-size: 12px; color: #7ac9a6; text-align: center;
     }
     .status.fast { color: #00ff9d; font-weight: 600; }
     .status.mid { color: #ffd166; font-weight: 600; }
     .status.slow { color: #ff7b7b; font-weight: 600; }
+    .wake-badge {
+      font-size: 11px; color: #5da889;
+    }
+    .wake-badge.on { color: #00ff9d; }
+
+    /* Bar tombol mini khusus saat Mode HUD aktif */
+    .hud-controls {
+      display: none; gap: 6px; margin-top: 10px;
+    }
+    .hud-controls button {
+      width: auto; flex: 1; margin-bottom: 0; padding: 9px 6px; font-size: 12px;
+      border-radius: 8px; background: #0f1a16; color: #b8f5dc; border: 1px solid #264a3b;
+      font-weight: 600;
+    }
+    .hud-controls button.active {
+      background: var(--hud-accent); color: #000000; border-color: var(--hud-accent);
+    }
+    .hud-controls button.mic-live {
+      background: #ff4d4d; color: #ffffff; border-color: #ff4d4d;
+    }
+    .hud-controls button.exit-btn {
+      background: #1a1a1a; color: #e5e5e5; border-color: #444;
+    }
+
+    /* Mode HUD Layar Penuh (#000000 OLED murni) */
+    body.hud-active {
+      padding: 0; background: #000000; overflow: hidden;
+    }
+    body.hud-active .panel,
+    body.hud-active details {
+      display: none;
+    }
+    body.hud-active .hud-box {
+      position: fixed; inset: 0; z-index: 9999;
+      background: #000000; border: none; border-radius: 0;
+      padding:
+        max(18px, env(safe-area-inset-top))
+        max(20px, env(safe-area-inset-right))
+        max(14px, env(safe-area-inset-bottom))
+        max(20px, env(safe-area-inset-left));
+    }
+    body.hud-active .hud-content {
+      display: flex; flex-direction: column; justify-content: center;
+      overflow-y: auto; padding: 6px 2px;
+      cursor: pointer; -webkit-tap-highlight-color: transparent;
+    }
+    body.hud-active .tag {
+      font-size: 11px; opacity: 0.7; letter-spacing: 1.4px;
+    }
+    body.hud-active .heard {
+      font-size: 14px; opacity: 0.6; margin: 2px 0 14px;
+    }
+    body.hud-active .inti {
+      background: transparent; border: 1px solid var(--hud-accent);
+      font-size: 15px; padding: 5px 10px; margin: 4px 0 16px; width: fit-content;
+    }
+    body.hud-active .arti {
+      font-size: 28px; font-weight: 700; line-height: 1.3; margin: 4px 0 20px;
+    }
+    body.hud-active .suggestion {
+      background: transparent; border-left: 4px solid var(--hud-accent);
+      border-radius: 0; padding: 6px 0 6px 14px; margin-bottom: 12px;
+      font-size: 19px; font-weight: 600; line-height: 1.35;
+    }
+    /* Skala huruf HUD */
+    body.hud-active[data-hud-size="large"] .inti { font-size: 18px; }
+    body.hud-active[data-hud-size="large"] .arti { font-size: 36px; }
+    body.hud-active[data-hud-size="large"] .suggestion { font-size: 24px; }
+    body.hud-active[data-hud-size="jumbo"] .inti { font-size: 20px; }
+    body.hud-active[data-hud-size="jumbo"] .arti { font-size: 46px; line-height: 1.2; }
+    body.hud-active[data-hud-size="jumbo"] .suggestion { font-size: 29px; line-height: 1.28; }
+
+    body.hud-active .hud-footer {
+      border-top: 1px solid #161616; padding-top: 8px; margin-top: 8px;
+      opacity: 0.62;
+    }
+    body.hud-active .hud-footer:hover,
+    body.hud-active .hud-footer:active { opacity: 1; }
+    body.hud-active .hud-footer.controls-dim { opacity: 0.14; }
+    body.hud-active .hud-controls { display: flex; }
+
     details {
       margin-top: 10px; font-size: 11px; color: #6fa88f;
       border: 1px solid #16382b; border-radius: 8px; padding: 8px 10px; background: #070d0b;
@@ -76,7 +196,7 @@
     }
   </style>
 </head>
-<body>
+<body data-hud-size="normal">
 
   <div class="panel">
     <label for="apiKey">Gemini API Key (hanya tersimpan di browser ini)</label>
@@ -152,10 +272,38 @@
     </div>
 
     <button id="toggleBtn" type="button">Mulai Dengerin (Mikrofon)</button>
+
+    <div class="section-title">Mode HUD &amp; Optik (Tahap 2)</div>
+    <div class="row">
+      <div>
+        <label for="hudSizeSelect">Ukuran Teks HUD</label>
+        <select id="hudSizeSelect">
+          <option value="normal">Normal</option>
+          <option value="large">Besar</option>
+          <option value="jumbo">Jumbo</option>
+        </select>
+      </div>
+      <div>
+        <label for="hudColorSelect">Tema Warna Optik</label>
+        <select id="hudColorSelect">
+          <option value="green">Hijau HUD</option>
+          <option value="white">Putih Tajam</option>
+          <option value="amber">Kuning Amber</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="optics-row">
+      <button type="button" class="pill-toggle" id="mirrorHBtn">Mirror H: OFF</button>
+      <button type="button" class="pill-toggle" id="mirrorVBtn">Flip V: OFF</button>
+      <button type="button" class="pill-toggle" id="wakeLockBtn">Anti-Mati: ON</button>
+    </div>
+
+    <button type="button" class="hud-launch" id="enterHudBtn">Masuk Mode HUD (Layar Penuh)</button>
   </div>
 
-  <div class="hud-box">
-    <div>
+  <div class="hud-box" id="hudBox">
+    <div class="hud-content" id="hudContent" title="Tap untuk meredupkan / memunculkan tombol saat Mode HUD">
       <div class="tag">Ucapan Lawan Bicara</div>
       <div class="heard" id="heardText">-</div>
 
@@ -171,7 +319,19 @@
       </div>
     </div>
 
-    <div class="status" id="statusText">Status: Siap (Tahap 1)</div>
+    <div class="hud-footer" id="hudFooter">
+      <div class="status-line">
+        <span class="status" id="statusText">Status: Siap (Tahap 2)</span>
+        <span class="wake-badge" id="wakeStatus"></span>
+      </div>
+      <div class="hud-controls">
+        <button type="button" id="hudMicBtn">Mic</button>
+        <button type="button" id="hudMirrorHBtn">Mirror ↔</button>
+        <button type="button" id="hudMirrorVBtn">Flip ↕</button>
+        <button type="button" id="hudSizeBtn">A</button>
+        <button type="button" class="exit-btn" id="exitHudBtn">Keluar</button>
+      </div>
+    </div>
   </div>
 
   <details>
@@ -192,11 +352,227 @@
     const testBtn = document.getElementById('testBtn');
     const toggleBtn = document.getElementById('toggleBtn');
     const statusEl = document.getElementById('statusText');
+    const wakeStatusEl = document.getElementById('wakeStatus');
     const debugEl = document.getElementById('debugBox');
+
+    // Elemen Tahap 2 (Mode HUD, Optik & Wake Lock)
+    const hudContent = document.getElementById('hudContent');
+    const hudFooter = document.getElementById('hudFooter');
+    const enterHudBtn = document.getElementById('enterHudBtn');
+    const exitHudBtn = document.getElementById('exitHudBtn');
+    const mirrorHBtn = document.getElementById('mirrorHBtn');
+    const mirrorVBtn = document.getElementById('mirrorVBtn');
+    const wakeLockBtn = document.getElementById('wakeLockBtn');
+    const hudSizeSelect = document.getElementById('hudSizeSelect');
+    const hudColorSelect = document.getElementById('hudColorSelect');
+    const hudMicBtn = document.getElementById('hudMicBtn');
+    const hudMirrorHBtn = document.getElementById('hudMirrorHBtn');
+    const hudMirrorVBtn = document.getElementById('hudMirrorVBtn');
+    const hudSizeBtn = document.getElementById('hudSizeBtn');
+
+    const HUD_THEMES = {
+      green: {
+        accent: '#00ff9d',
+        text: '#ffffff',
+        dim: '#5da889',
+        heard: '#b8e6d3',
+        badgeBg: '#0f2c20',
+        badgeBorder: '#00ff9d44'
+      },
+      white: {
+        accent: '#ffffff',
+        text: '#ffffff',
+        dim: '#9e9e9e',
+        heard: '#cccccc',
+        badgeBg: '#1c1c1c',
+        badgeBorder: '#ffffff44'
+      },
+      amber: {
+        accent: '#ffb84d',
+        text: '#fff2d6',
+        dim: '#b3833b',
+        heard: '#e6cb99',
+        badgeBg: '#261b08',
+        badgeBorder: '#ffb84d55'
+      }
+    };
+
+    let recognition = null;
+    let isListening = false;
+    let isHudActive = false;
+    let enteredNativeFs = false;
+    let requestSeq = 0;
+    let wakeLockSentinel = null;
+
+    let mirrorH = localStorage.getItem('gemini_hud_mirror_h') === '1';
+    let mirrorV = localStorage.getItem('gemini_hud_mirror_v') === '1';
+    let wakeLockEnabled = localStorage.getItem('gemini_hud_wakelock') !== 'off';
 
     function setStatus(text, level = 'normal') {
       statusEl.textContent = text;
       statusEl.className = 'status' + (level !== 'normal' ? ` ${level}` : '');
+    }
+
+    function updateWakeUI() {
+      wakeLockBtn.textContent = `Anti-Mati: ${wakeLockEnabled ? 'ON' : 'OFF'}`;
+      wakeLockBtn.classList.toggle('active', wakeLockEnabled);
+
+      if (!('wakeLock' in navigator)) {
+        wakeStatusEl.textContent = '• Anti-Mati tak didukung';
+        wakeStatusEl.className = 'wake-badge';
+        return;
+      }
+      if (!wakeLockEnabled) {
+        wakeStatusEl.textContent = '• Anti-Mati OFF';
+        wakeStatusEl.className = 'wake-badge';
+      } else if (wakeLockSentinel) {
+        wakeStatusEl.textContent = '• Anti-Mati ON';
+        wakeStatusEl.className = 'wake-badge on';
+      } else {
+        wakeStatusEl.textContent = '• Anti-Mati Siap';
+        wakeStatusEl.className = 'wake-badge';
+      }
+    }
+
+    async function syncWakeLock() {
+      const shouldLock =
+        wakeLockEnabled &&
+        (isHudActive || isListening) &&
+        document.visibilityState === 'visible' &&
+        ('wakeLock' in navigator);
+
+      if (shouldLock && !wakeLockSentinel) {
+        try {
+          wakeLockSentinel = await navigator.wakeLock.request('screen');
+          wakeLockSentinel.addEventListener('release', () => {
+            wakeLockSentinel = null;
+            updateWakeUI();
+          });
+        } catch (_) {
+          wakeLockSentinel = null;
+        }
+      } else if (!shouldLock && wakeLockSentinel) {
+        try { await wakeLockSentinel.release(); } catch (_) {}
+        wakeLockSentinel = null;
+      }
+      updateWakeUI();
+    }
+
+    function toggleWakeLock() {
+      wakeLockEnabled = !wakeLockEnabled;
+      localStorage.setItem('gemini_hud_wakelock', wakeLockEnabled ? 'on' : 'off');
+      syncWakeLock();
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        syncWakeLock();
+      }
+    });
+
+    function updateOpticsUI() {
+      hudContent.style.setProperty('--mx', mirrorH ? '-1' : '1');
+      hudContent.style.setProperty('--my', mirrorV ? '-1' : '1');
+
+      mirrorHBtn.textContent = `Mirror H: ${mirrorH ? 'ON' : 'OFF'}`;
+      mirrorHBtn.classList.toggle('active', mirrorH);
+      hudMirrorHBtn.classList.toggle('active', mirrorH);
+
+      mirrorVBtn.textContent = `Flip V: ${mirrorV ? 'ON' : 'OFF'}`;
+      mirrorVBtn.classList.toggle('active', mirrorV);
+      hudMirrorVBtn.classList.toggle('active', mirrorV);
+    }
+
+    function toggleMirrorH() {
+      mirrorH = !mirrorH;
+      localStorage.setItem('gemini_hud_mirror_h', mirrorH ? '1' : '0');
+      updateOpticsUI();
+    }
+
+    function toggleMirrorV() {
+      mirrorV = !mirrorV;
+      localStorage.setItem('gemini_hud_mirror_v', mirrorV ? '1' : '0');
+      updateOpticsUI();
+    }
+
+    function applyHudSize(size) {
+      const valid = ['normal', 'large', 'jumbo'].includes(size) ? size : 'normal';
+      document.body.dataset.hudSize = valid;
+      hudSizeSelect.value = valid;
+      hudSizeBtn.textContent = valid === 'normal' ? 'A' : valid === 'large' ? 'A+' : 'A++';
+      localStorage.setItem('gemini_hud_size', valid);
+    }
+
+    function cycleHudSize() {
+      const order = ['normal', 'large', 'jumbo'];
+      const next = order[(order.indexOf(hudSizeSelect.value) + 1) % order.length];
+      applyHudSize(next);
+    }
+
+    function applyHudTheme(themeKey) {
+      const key = HUD_THEMES[themeKey] ? themeKey : 'green';
+      const t = HUD_THEMES[key];
+      const root = document.documentElement.style;
+      root.setProperty('--hud-accent', t.accent);
+      root.setProperty('--hud-text', t.text);
+      root.setProperty('--hud-dim', t.dim);
+      root.setProperty('--hud-heard', t.heard);
+      root.setProperty('--hud-badge-bg', t.badgeBg);
+      root.setProperty('--hud-badge-border', t.badgeBorder);
+      hudColorSelect.value = key;
+      localStorage.setItem('gemini_hud_theme', key);
+    }
+
+    async function enterHudMode() {
+      isHudActive = true;
+      document.body.classList.add('hud-active');
+      hudFooter.classList.remove('controls-dim');
+
+      if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+        try {
+          await document.documentElement.requestFullscreen();
+          enteredNativeFs = true;
+        } catch (_) {
+          enteredNativeFs = false;
+        }
+      }
+      syncWakeLock();
+    }
+
+    async function exitHudMode(fromFsEvent = false) {
+      isHudActive = false;
+      document.body.classList.remove('hud-active');
+      hudFooter.classList.remove('controls-dim');
+
+      if (!fromFsEvent && document.fullscreenElement && document.exitFullscreen) {
+        try { await document.exitFullscreen(); } catch (_) {}
+      }
+      enteredNativeFs = false;
+      syncWakeLock();
+    }
+
+    document.addEventListener('fullscreenchange', () => {
+      if (!document.fullscreenElement && isHudActive && enteredNativeFs) {
+        exitHudMode(true);
+      }
+    });
+
+    hudContent.addEventListener('click', () => {
+      if (isHudActive) hudFooter.classList.toggle('controls-dim');
+    });
+
+    function updateMicUI() {
+      if (isListening) {
+        toggleBtn.textContent = 'Stop Mikrofon';
+        toggleBtn.classList.add('stop');
+        hudMicBtn.textContent = 'Stop Mic';
+        hudMicBtn.classList.add('mic-live');
+      } else {
+        toggleBtn.textContent = 'Mulai Dengerin (Mikrofon)';
+        toggleBtn.classList.remove('stop');
+        hudMicBtn.textContent = 'Mic';
+        hudMicBtn.classList.remove('mic-live');
+      }
     }
 
     function ensureModelOption(id, label) {
@@ -278,9 +654,12 @@
       setStatus(`Status: Model dipilih -> ${modelSelect.value.replace(/^models\//, '')}`);
     });
 
-    let recognition = null;
-    let isListening = false;
-    let requestSeq = 0;
+    // Terapkan setelan visual Tahap 2
+    applyHudSize(localStorage.getItem('gemini_hud_size') || 'normal');
+    applyHudTheme(localStorage.getItem('gemini_hud_theme') || 'green');
+    updateOpticsUI();
+    updateWakeUI();
+    updateMicUI();
 
     function buildSystemInstruction(context, myName) {
       const identityRule = myName
@@ -399,7 +778,6 @@ ARTI: [terjemahan natural]
     }
 
     function extractOutputText(data) {
-      // 1) Format endpoint interactions (data.steps -> model_output -> content -> text)
       if (Array.isArray(data?.steps)) {
         const stepTexts = [];
         for (const step of data.steps) {
@@ -414,7 +792,6 @@ ARTI: [terjemahan natural]
         if (stepTexts.length) return stepTexts.join('\n');
       }
 
-      // 2) Cadangan format output_text / outputs
       if (typeof data?.output_text === 'string' && data.output_text.trim()) {
         return data.output_text.trim();
       }
@@ -432,7 +809,6 @@ ARTI: [terjemahan natural]
         if (nonThought.length) return nonThought.join('\n');
       }
 
-      // 3) Cadangan format generateContent (candidates)
       if (Array.isArray(data?.candidates)) {
         const parts = data.candidates[0]?.content?.parts || [];
         const joined = parts
@@ -550,6 +926,7 @@ ARTI: [terjemahan natural]
       const key = apiKeyInput.value.trim();
       if (!key) {
         setStatus('Status: Isi Gemini API Key dulu ya sob.', 'slow');
+        if (isHudActive) exitHudMode();
         apiKeyInput.focus();
         return;
       }
@@ -653,9 +1030,9 @@ ARTI: [terjemahan natural]
       if (isListening) {
         isListening = false;
         if (recognition) recognition.stop();
-        toggleBtn.textContent = 'Mulai Dengerin (Mikrofon)';
-        toggleBtn.classList.remove('stop');
+        updateMicUI();
         setStatus('Status: Berhenti');
+        syncWakeLock();
         return;
       }
 
@@ -686,18 +1063,50 @@ ARTI: [terjemahan natural]
       try {
         isListening = true;
         recognition.start();
-        toggleBtn.textContent = 'Stop Mikrofon';
-        toggleBtn.classList.add('stop');
+        updateMicUI();
         setStatus('Status: Aktif mendengarkan...', 'fast');
+        syncWakeLock();
       } catch (err) {
         isListening = false;
+        updateMicUI();
         setStatus(`Gagal mulai mikrofon: ${err.message}`, 'slow');
       }
     }
 
+    // Event bindings
     loadModelsBtn.addEventListener('click', loadAvailableModels);
     testBtn.addEventListener('click', runManualTest);
     toggleBtn.addEventListener('click', toggleListen);
+    hudMicBtn.addEventListener('click', toggleListen);
+
+    enterHudBtn.addEventListener('click', enterHudMode);
+    exitHudBtn.addEventListener('click', () => exitHudMode(false));
+    mirrorHBtn.addEventListener('click', toggleMirrorH);
+    hudMirrorHBtn.addEventListener('click', toggleMirrorH);
+    mirrorVBtn.addEventListener('click', toggleMirrorV);
+    hudMirrorVBtn.addEventListener('click', toggleMirrorV);
+    wakeLockBtn.addEventListener('click', toggleWakeLock);
+    hudSizeSelect.addEventListener('change', () => applyHudSize(hudSizeSelect.value));
+    hudSizeBtn.addEventListener('click', cycleHudSize);
+    hudColorSelect.addEventListener('change', () => applyHudTheme(hudColorSelect.value));
+
+    // Shortcut keyboard (laptop)
+    document.addEventListener('keydown', (e) => {
+      const tag = (document.activeElement?.tagName || '').toLowerCase();
+      if (['input', 'textarea', 'select'].includes(tag)) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+      const key = e.key.toLowerCase();
+      if (key === 'escape' && isHudActive) {
+        exitHudMode(false);
+      } else if (key === 'f') {
+        isHudActive ? exitHudMode(false) : enterHudMode();
+      } else if (key === 'm') {
+        toggleMirrorH();
+      } else if (key === 'v') {
+        toggleMirrorV();
+      }
+    });
   </script>
 </body>
 </html>
