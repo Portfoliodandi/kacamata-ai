@@ -1,0 +1,19 @@
+{
+  "name": "HUD Kacamata AI",
+  "short_name": "HUD Kacamata",
+  "description": "Asisten terjemahan dan saran percakapan real-time untuk prototipe kacamata pintar",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#050505",
+  "theme_color": "#050505",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
