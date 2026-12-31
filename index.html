@@ -3,6 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#050505" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="HUD Kacamata" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23050505'/%3E%3Crect x='6' y='20' width='22' height='18' rx='5' fill='none' stroke='%2300ff9d' stroke-width='4'/%3E%3Crect x='36' y='20' width='22' height='18' rx='5' fill='none' stroke='%2300ff9d' stroke-width='4'/%3E%3Cpath d='M28 28h8M6 26H2M58 26h4' stroke='%2300ff9d' stroke-width='4' stroke-linecap='round'/%3E%3Crect x='13' y='26' width='8' height='3' rx='1.5' fill='%2300ff9d'/%3E%3Crect x='43' y='26' width='8' height='3' rx='1.5' fill='%2300ff9d'/%3E%3Cpath d='M18 47h28' stroke='%2300ff9d' stroke-opacity='0.45' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%23050505'/%3E%3Crect x='18' y='62' width='62' height='50' rx='14' fill='none' stroke='%2300ff9d' stroke-width='10'/%3E%3Crect x='100' y='62' width='62' height='50' rx='14' fill='none' stroke='%2300ff9d' stroke-width='10'/%3E%3Cpath d='M80 86h20' stroke='%2300ff9d' stroke-width='10' stroke-linecap='round'/%3E%3Crect x='36' y='81' width='26' height='9' rx='4' fill='%2300ff9d'/%3E%3Crect x='118' y='81' width='26' height='9' rx='4' fill='%2300ff9d'/%3E%3C/svg%3E" />
   <title>HUD Kacamata AI</title>
   <style>
     :root {
@@ -75,7 +82,34 @@
     .optics-row button {
       flex: 1; border-radius: 8px; padding: 8px 6px;
     }
-    .hint { font-size: 11px; color: #6fa88f; margin: -6px 0 10px; }
+    .hint { font-size: 11px; color: #6fa88f; margin: -6px 0 10px; line-height: 1.4; }
+    .hint-inline { font-size: 11px; color: #6fa88f; margin: 0 0 8px; line-height: 1.4; }
+
+    /* Preview OLED 128x64 (Tahap 4) */
+    .oled-preview-box {
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      border: 1px dashed #21523f; background: #000000; border-radius: 10px;
+      padding: 10px; margin: 8px 0 10px;
+    }
+    .oled-preview-label {
+      width: 100%; display: flex; justify-content: space-between; align-items: center;
+      font-size: 10px; letter-spacing: 0.8px; text-transform: uppercase; color: #5da889;
+    }
+    canvas.oled-canvas {
+      display: block; background: #000000;
+      border: 1px solid #1f4d3b; border-radius: 4px;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+    #oledPreviewCanvas {
+      width: 100%; max-width: 296px; aspect-ratio: 2 / 1;
+      transform: scaleX(var(--mx)) scaleY(var(--my));
+      transition: transform 0.15s ease;
+    }
+    #oledHudCanvas {
+      width: min(92vw, 560px); max-height: 62vh; aspect-ratio: 2 / 1;
+      border-color: #1c1c1c;
+    }
 
     /* Kotak Output HUD (Mode Normal) */
     .hud-box {
@@ -89,6 +123,18 @@
       transform-origin: center center;
       transition: transform 0.15s ease;
     }
+    .hud-oled-view {
+      display: none;
+      flex-direction: column; align-items: center; justify-content: center;
+      gap: 10px; width: 100%; height: 100%;
+    }
+    .hud-oled-caption {
+      font-size: 10px; letter-spacing: 1px; text-transform: uppercase;
+      color: var(--hud-dim); opacity: 0.7;
+    }
+    body.oled-view .hud-text-view { display: none; }
+    body.oled-view .hud-oled-view { display: flex; }
+
     .tag { font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: var(--hud-dim); }
     .heard { color: var(--hud-heard); font-size: 13px; margin: 4px 0 4px; min-height: 18px; }
     .interim {
@@ -123,8 +169,32 @@
     .status.fast { color: #00ff9d; font-weight: 600; }
     .status.mid { color: #ffd166; font-weight: 600; }
     .status.slow { color: #ff7b7b; font-weight: 600; }
-    .wake-badge { font-size: 11px; color: #5da889; }
-    .wake-badge.on { color: #00ff9d; }
+    .wake-badge, .bridge-mini-badge { font-size: 11px; color: #5da889; }
+    .wake-badge.on, .bridge-mini-badge.on { color: #00ff9d; font-weight: 600; }
+
+    /* Panel Jembatan Hardware (Tahap 4) */
+    details.bridge-panel {
+      margin-top: 12px; font-size: 12px; color: #7cc9a8;
+      border: 1px solid #16382b; border-radius: 12px; padding: 12px; background: #0a120f;
+    }
+    details.bridge-panel > summary {
+      font-size: 11px; letter-spacing: 0.8px; text-transform: uppercase;
+      color: #7cc9a8; font-weight: 700; cursor: pointer;
+    }
+    .bridge-body { margin-top: 10px; }
+    .bridge-status {
+      font-size: 11px; color: #8ad3b5; background: #070d0b; border: 1px solid #16382b;
+      border-radius: 6px; padding: 7px 10px; margin-bottom: 8px; line-height: 1.4;
+    }
+    .bridge-status.ok { color: #00ff9d; border-color: #00ff9d55; }
+    .bridge-status.err { color: #ff8c8c; border-color: #ff4d4d55; }
+    .bridge-preview {
+      white-space: pre-wrap; word-break: break-word;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: #b8f5dc; background: #040806; border: 1px solid #16382b;
+      border-radius: 8px; padding: 8px 10px; font-size: 11px; margin: 6px 0 8px;
+      line-height: 1.4;
+    }
 
     /* Panel Riwayat Percakapan (Tahap 3) */
     .history-panel {
@@ -164,12 +234,12 @@
 
     /* Bar tombol mini khusus saat Mode HUD aktif */
     .hud-controls {
-      display: none; gap: 6px; margin-top: 10px;
+      display: none; gap: 5px; margin-top: 10px; flex-wrap: nowrap;
     }
     .hud-controls button {
-      width: auto; flex: 1; margin-bottom: 0; padding: 9px 6px; font-size: 12px;
+      width: auto; flex: 1; margin-bottom: 0; padding: 9px 4px; font-size: 11px;
       border-radius: 8px; background: #0f1a16; color: #b8f5dc; border: 1px solid #264a3b;
-      font-weight: 600;
+      font-weight: 600; white-space: nowrap;
     }
     .hud-controls button.active {
       background: var(--hud-accent); color: #000000; border-color: var(--hud-accent);
@@ -195,9 +265,9 @@
       background: #000000; border: none; border-radius: 0;
       padding:
         max(18px, env(safe-area-inset-top))
-        max(20px, env(safe-area-inset-right))
+        max(18px, env(safe-area-inset-right))
         max(14px, env(safe-area-inset-bottom))
-        max(20px, env(safe-area-inset-left));
+        max(18px, env(safe-area-inset-left));
     }
     body.hud-active .hud-content {
       display: flex; flex-direction: column; justify-content: center;
@@ -241,11 +311,11 @@
     body.hud-active .hud-footer.controls-dim { opacity: 0.14; }
     body.hud-active .hud-controls { display: flex; }
 
-    details {
+    details.debug-panel {
       margin-top: 10px; font-size: 11px; color: #6fa88f;
       border: 1px solid #16382b; border-radius: 8px; padding: 8px 10px; background: #070d0b;
     }
-    summary { cursor: pointer; }
+    details.debug-panel > summary { cursor: pointer; }
     pre {
       white-space: pre-wrap; word-break: break-word;
       color: #b8e6d3; font-size: 11px; margin: 8px 0 0; max-height: 220px; overflow: auto;
@@ -335,7 +405,7 @@
       <button type="button" class="pill-toggle" id="memoryToggleBtn">Ingat Obrolan: ON</button>
     </div>
 
-    <div class="section-title">Mode HUD &amp; Optik (Tahap 2)</div>
+    <div class="section-title">Mode HUD, Optik &amp; OLED (Tahap 2 &amp; 4)</div>
     <div class="row">
       <div>
         <label for="hudSizeSelect">Ukuran Teks HUD</label>
@@ -355,10 +425,35 @@
       </div>
     </div>
 
+    <div class="row">
+      <div>
+        <label for="outputModeSelect">Format Output AI</label>
+        <select id="outputModeSelect">
+          <option value="full">Lengkap (HUD HP)</option>
+          <option value="oled">Super Ringkas (OLED)</option>
+        </select>
+      </div>
+      <div>
+        <label for="hudViewSelect">Tampilan Mode HUD</label>
+        <select id="hudViewSelect">
+          <option value="text">Teks Penuh (HP)</option>
+          <option value="oled">OLED 128×64</option>
+        </select>
+      </div>
+    </div>
+
     <div class="optics-row">
       <button type="button" class="pill-toggle" id="mirrorHBtn">Mirror H: OFF</button>
       <button type="button" class="pill-toggle" id="mirrorVBtn">Flip V: OFF</button>
       <button type="button" class="pill-toggle" id="wakeLockBtn">Anti-Mati: ON</button>
+    </div>
+
+    <div class="oled-preview-box">
+      <div class="oled-preview-label">
+        <span>Preview Layar Mini OLED 128×64</span>
+        <span id="oledByteHint">Siap</span>
+      </div>
+      <canvas id="oledPreviewCanvas" class="oled-canvas" width="128" height="64"></canvas>
     </div>
 
     <button type="button" class="hud-launch" id="enterHudBtn">Masuk Mode HUD (Layar Penuh)</button>
@@ -366,37 +461,99 @@
 
   <div class="hud-box" id="hudBox">
     <div class="hud-content" id="hudContent" title="Tap untuk meredupkan / memunculkan tombol saat Mode HUD">
-      <div class="tag">Ucapan Lawan Bicara</div>
-      <div class="heard" id="heardText">-</div>
-      <div class="interim" id="interimText"></div>
-      <div class="heard-spacer"></div>
+      <div class="hud-text-view">
+        <div class="tag">Ucapan Lawan Bicara</div>
+        <div class="heard" id="heardText">-</div>
+        <div class="interim" id="interimText"></div>
+        <div class="heard-spacer"></div>
 
-      <div class="tag">Inti / Maksud</div>
-      <div class="inti" id="intiText">Menunggu...</div>
+        <div class="tag">Inti / Maksud</div>
+        <div class="inti" id="intiText">Menunggu...</div>
 
-      <div class="tag">Terjemahan Indonesia</div>
-      <div class="arti" id="artiText">Belum ada kalimat masuk.</div>
+        <div class="tag">Terjemahan Indonesia</div>
+        <div class="arti" id="artiText">Belum ada kalimat masuk.</div>
 
-      <div class="tag">Saran Jawaban Cepat</div>
-      <div id="solutionsBox">
-        <div class="suggestion">Opsi 1 &amp; 2 akan muncul di sini.</div>
+        <div class="tag">Saran Jawaban Cepat</div>
+        <div id="solutionsBox">
+          <div class="suggestion">Opsi 1 &amp; 2 akan muncul di sini.</div>
+        </div>
+      </div>
+
+      <div class="hud-oled-view">
+        <div class="hud-oled-caption">Simulasi OLED 128×64</div>
+        <canvas id="oledHudCanvas" class="oled-canvas" width="128" height="64"></canvas>
       </div>
     </div>
 
     <div class="hud-footer" id="hudFooter">
       <div class="status-line">
-        <span class="status" id="statusText">Status: Siap (Tahap 3)</span>
+        <span class="status" id="statusText">Status: Siap (Tahap 4 — Finish)</span>
         <span class="wake-badge" id="wakeStatus"></span>
+        <span class="bridge-mini-badge" id="bridgeMiniBadge"></span>
       </div>
       <div class="hud-controls">
         <button type="button" id="hudMicBtn">Mic</button>
-        <button type="button" id="hudMirrorHBtn">Mirror ↔</button>
-        <button type="button" id="hudMirrorVBtn">Flip ↕</button>
+        <button type="button" id="hudOledBtn">OLED</button>
+        <button type="button" id="hudMirrorHBtn">↔</button>
+        <button type="button" id="hudMirrorVBtn">↕</button>
         <button type="button" id="hudSizeBtn">A</button>
         <button type="button" class="exit-btn" id="exitHudBtn">Keluar</button>
       </div>
     </div>
   </div>
+
+  <details class="bridge-panel" id="bridgePanel">
+    <summary>Jembatan Hardware ESP32-S3 (BLE / WebSocket)</summary>
+    <div class="bridge-body">
+      <div class="bridge-status" id="bridgeStatus">
+        Status Bridge: Belum tersambung (mode simulator aktif).
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="bridgeFormatSelect">Format Paket</label>
+          <select id="bridgeFormatSelect">
+            <option value="txt">TXT Ringkas (I/A/R)</option>
+            <option value="json">JSON Ringkas (i/a/r/m)</option>
+          </select>
+        </div>
+        <div>
+          <label>&nbsp;</label>
+          <button type="button" class="pill-toggle" id="asciiToggleBtn" style="width:100%; border-radius:8px; padding:10px 8px;">ASCII Aman: ON</button>
+        </div>
+      </div>
+
+      <div class="optics-row">
+        <button type="button" class="pill-toggle" id="autoSendBtn">Auto-Kirim: ON</button>
+        <button type="button" class="secondary" id="bleConnectBtn" style="margin-bottom:0; padding:8px 6px; font-size:12px;">Sambung BLE</button>
+      </div>
+
+      <label for="wsUrlInput">WebSocket Opsional (lokal / wss://)</label>
+      <div class="row">
+        <div style="flex: 2;">
+          <input type="text" id="wsUrlInput" value="ws://127.0.0.1:8765" placeholder="ws://127.0.0.1:8765 atau wss://..." />
+        </div>
+        <div style="flex: 1;">
+          <button type="button" class="secondary" id="wsConnectBtn">Sambung WS</button>
+        </div>
+      </div>
+      <div class="hint-inline">
+        BLE Nordic UART: Service <code>6e400001...</code>, RX <code>6e400002...</code> (biasanya jalan di Chrome Android/Desktop). Dari halaman HTTPS, browser umumnya memblokir <code>ws://</code> IP LAN selain <code>127.0.0.1</code>.
+      </div>
+
+      <label id="bridgePreviewLabel">Paket Siap Kirim (0 byte)</label>
+      <div class="bridge-preview" id="bridgePreview">-</div>
+
+      <div class="row">
+        <div>
+          <button type="button" class="secondary" id="bridgeSendTestBtn">Kirim Tes</button>
+        </div>
+        <div>
+          <button type="button" class="secondary" id="bridgeCopyBtn">Salin Paket</button>
+        </div>
+      </div>
+    </div>
+  </details>
 
   <div class="history-panel" id="historyPanel">
     <div class="history-header">
@@ -408,7 +565,7 @@
     </div>
   </div>
 
-  <details>
+  <details class="debug-panel">
     <summary>Cek Respons Mentah (Debug — buka kalau error)</summary>
     <pre id="debugBox">Belum ada permintaan.</pre>
   </details>
@@ -432,16 +589,17 @@
     const solutionsBox = document.getElementById('solutionsBox');
     const statusEl = document.getElementById('statusText');
     const wakeStatusEl = document.getElementById('wakeStatus');
+    const bridgeMiniBadge = document.getElementById('bridgeMiniBadge');
     const debugEl = document.getElementById('debugBox');
 
-    // Elemen Tahap 3 (Live Teks, Konteks Obrolan & Riwayat)
+    // Elemen Tahap 3
     const interimToggleBtn = document.getElementById('interimToggleBtn');
     const memoryToggleBtn = document.getElementById('memoryToggleBtn');
     const historyTitleEl = document.getElementById('historyTitle');
     const historyListEl = document.getElementById('historyList');
     const clearHistoryBtn = document.getElementById('clearHistoryBtn');
 
-    // Elemen Tahap 2 (Mode HUD, Optik & Wake Lock)
+    // Elemen Tahap 2
     const hudContent = document.getElementById('hudContent');
     const hudFooter = document.getElementById('hudFooter');
     const enterHudBtn = document.getElementById('enterHudBtn');
@@ -456,8 +614,30 @@
     const hudMirrorVBtn = document.getElementById('hudMirrorVBtn');
     const hudSizeBtn = document.getElementById('hudSizeBtn');
 
+    // Elemen Tahap 4 (OLED & Hardware Bridge)
+    const outputModeSelect = document.getElementById('outputModeSelect');
+    const hudViewSelect = document.getElementById('hudViewSelect');
+    const hudOledBtn = document.getElementById('hudOledBtn');
+    const oledPreviewCanvas = document.getElementById('oledPreviewCanvas');
+    const oledHudCanvas = document.getElementById('oledHudCanvas');
+    const oledByteHint = document.getElementById('oledByteHint');
+
+    const bridgeStatusEl = document.getElementById('bridgeStatus');
+    const bridgeFormatSelect = document.getElementById('bridgeFormatSelect');
+    const asciiToggleBtn = document.getElementById('asciiToggleBtn');
+    const autoSendBtn = document.getElementById('autoSendBtn');
+    const bleConnectBtn = document.getElementById('bleConnectBtn');
+    const wsUrlInput = document.getElementById('wsUrlInput');
+    const wsConnectBtn = document.getElementById('wsConnectBtn');
+    const bridgePreviewLabel = document.getElementById('bridgePreviewLabel');
+    const bridgePreviewEl = document.getElementById('bridgePreview');
+    const bridgeSendTestBtn = document.getElementById('bridgeSendTestBtn');
+    const bridgeCopyBtn = document.getElementById('bridgeCopyBtn');
+
     const MAX_HISTORY = 15;
     const DUPLICATE_WINDOW_MS = 2500;
+    const BLE_NUS_SERVICE = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
+    const BLE_NUS_RX = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';
 
     const HUD_THEMES = {
       green: {
@@ -496,12 +676,32 @@
     let wakeLockSentinel = null;
     let lastFinalNorm = '';
     let lastFinalAt = 0;
+    let currentInterim = '';
 
+    // State BLE & WebSocket
+    let bleDevice = null;
+    let bleRxChar = null;
+    let bleWriteChain = Promise.resolve();
+    let wsConn = null;
+
+    // Preferensi tersimpan
     let mirrorH = localStorage.getItem('gemini_hud_mirror_h') === '1';
     let mirrorV = localStorage.getItem('gemini_hud_mirror_v') === '1';
     let wakeLockEnabled = localStorage.getItem('gemini_hud_wakelock') !== 'off';
     let interimEnabled = localStorage.getItem('gemini_hud_interim') !== 'off';
     let memoryEnabled = localStorage.getItem('gemini_hud_memory') !== 'off';
+    let outputMode = localStorage.getItem('gemini_hud_output_mode') === 'oled' ? 'oled' : 'full';
+    let oledHudView = localStorage.getItem('gemini_hud_oled_view') === '1';
+    let bridgeFormat = localStorage.getItem('gemini_hud_bridge_fmt') === 'json' ? 'json' : 'txt';
+    let asciiSafe = localStorage.getItem('gemini_hud_ascii') !== '0';
+    let autoSendBridge = localStorage.getItem('gemini_hud_auto_send') !== '0';
+
+    let lastEntry = {
+      heard: '-',
+      inti: 'Menunggu...',
+      arti: 'Belum ada kalimat masuk.',
+      opsi: ['Menunggu suara... (Siap)']
+    };
 
     let historyItems = [];
     try {
@@ -516,6 +716,332 @@
       statusEl.className = 'status' + (level !== 'normal' ? ` ${level}` : '');
     }
 
+    function setBridgeStatus(text, mode = 'normal') {
+      bridgeStatusEl.textContent = text;
+      bridgeStatusEl.className = 'bridge-status' + (mode !== 'normal' ? ` ${mode}` : '');
+    }
+
+    function updateBridgeMiniBadge() {
+      const bleOn = !!(bleRxChar && bleDevice?.gatt?.connected);
+      const wsOn = !!(wsConn && wsConn.readyState === WebSocket.OPEN);
+      if (bleOn && wsOn) {
+        bridgeMiniBadge.textContent = '• BLE+WS ON';
+        bridgeMiniBadge.className = 'bridge-mini-badge on';
+      } else if (bleOn) {
+        bridgeMiniBadge.textContent = '• BLE ON';
+        bridgeMiniBadge.className = 'bridge-mini-badge on';
+      } else if (wsOn) {
+        bridgeMiniBadge.textContent = '• WS ON';
+        bridgeMiniBadge.className = 'bridge-mini-badge on';
+      } else {
+        bridgeMiniBadge.textContent = '';
+        bridgeMiniBadge.className = 'bridge-mini-badge';
+      }
+      bleConnectBtn.textContent = bleOn ? 'Putus BLE' : 'Sambung BLE';
+      wsConnectBtn.textContent = wsOn ? 'Putus WS' : 'Sambung WS';
+    }
+
+    function toOledAscii(str) {
+      return String(str || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[‘’]/g, "'")
+        .replace(/[“”]/g, '"')
+        .replace(/[–—]/g, '-')
+        .replace(/…/g, '...')
+        .replace(/[^\x20-\x7E]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function extractShortReply(opsi1, useAscii) {
+      const raw = String(opsi1 || '').replace(/^\d+\.\s*/, '').trim();
+      const paren = raw.match(/\(([^)]+)\)\s*$/);
+      const main = raw.replace(/\s*\([^)]*\)\s*$/, '').trim();
+      if (!useAscii) return main || (paren ? paren[1].trim() : '');
+      const mainAscii = toOledAscii(main);
+      if (mainAscii.length >= 3) return mainAscii;
+      return paren ? toOledAscii(paren[1]) : mainAscii;
+    }
+
+    function truncateChars(str, max) {
+      const s = String(str || '').trim();
+      return s.length > max ? s.slice(0, Math.max(1, max - 2)) + '..' : s;
+    }
+
+    function wrapTextLines(text, maxChars, maxLines) {
+      const words = String(text || '').trim().split(/\s+/).filter(Boolean);
+      if (!words.length) return [];
+      const lines = [];
+      let current = '';
+      for (const word of words) {
+        if (!current) {
+          current = word.length > maxChars ? word.slice(0, maxChars) : word;
+          continue;
+        }
+        if ((current + ' ' + word).length <= maxChars) {
+          current += ' ' + word;
+        } else {
+          lines.push(current);
+          if (lines.length === maxLines) {
+            const last = lines[maxLines - 1];
+            lines[maxLines - 1] = last.length >= maxChars - 2
+              ? last.slice(0, maxChars - 2) + '..'
+              : last + '..';
+            return lines;
+          }
+          current = word.length > maxChars ? word.slice(0, maxChars) : word;
+        }
+      }
+      if (current && lines.length < maxLines) lines.push(current);
+      return lines;
+    }
+
+    function buildBridgePayload(entry) {
+      const sanitizer = asciiSafe ? toOledAscii : (s) => String(s || '').replace(/\s+/g, ' ').trim();
+      const inti = truncateChars(sanitizer(entry.inti || '-'), 22);
+      const arti = truncateChars(sanitizer(entry.arti || '-'), 68);
+      const reply = truncateChars(extractShortReply(entry.opsi?.[0] || '', asciiSafe), 42);
+      const mirrorFlags = (mirrorH ? 1 : 0) | (mirrorV ? 2 : 0);
+
+      if (bridgeFormat === 'json') {
+        return JSON.stringify({ i: inti, a: arti, r: reply, m: mirrorFlags }) + '\n';
+      }
+      return `I:${inti}\nA:${arti}\nR:${reply}\n`;
+    }
+
+    function updateBridgePreview() {
+      const payload = buildBridgePayload(lastEntry);
+      const byteLen = new TextEncoder().encode(payload).length;
+      bridgePreviewLabel.textContent = `Paket Siap Kirim (${byteLen} byte)`;
+      bridgePreviewEl.textContent = payload.trim();
+      oledByteHint.textContent = `${byteLen} B`;
+      return payload;
+    }
+
+    function drawOledToCanvas(canvas, entry) {
+      const ctx = canvas.getContext('2d');
+      const W = 128;
+      const H = 64;
+      const theme = HUD_THEMES[hudColorSelect.value] || HUD_THEMES.green;
+      const accent = theme.accent;
+      const mainText = theme.text;
+      const clean = asciiSafe ? toOledAscii : (s) => String(s || '').replace(/\s+/g, ' ').trim();
+
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.textBaseline = 'top';
+      ctx.font = 'bold 9px ui-monospace, "Courier New", monospace';
+
+      // Baris header: INTI
+      const headerTxt = truncateChars(clean(entry.inti || 'SIAP'), 20).toUpperCase();
+      ctx.fillStyle = accent;
+      ctx.fillText(headerTxt, 2, 2);
+
+      // Titik indikator status mikrofon / BLE di kanan atas
+      if (isListening) {
+        ctx.fillRect(W - 6, 3, 4, 4);
+      }
+
+      // Garis pemisah header
+      ctx.fillStyle = accent;
+      ctx.globalAlpha = 0.7;
+      ctx.fillRect(2, 12, W - 4, 1);
+      ctx.globalAlpha = 1;
+
+      // Isi utama: Terjemahan Indonesia (maks 3 baris)
+      ctx.font = '600 9px ui-monospace, "Courier New", monospace';
+      ctx.fillStyle = mainText;
+      const artiLines = wrapTextLines(clean(entry.arti || '-'), 20, 3);
+      let y = 15;
+      for (const line of artiLines) {
+        ctx.fillText(line, 2, y);
+        y += 10;
+      }
+
+      // Garis pemisah saran / interim
+      const divY = Math.min(46, Math.max(26, y + 1));
+      ctx.fillStyle = accent;
+      ctx.globalAlpha = 0.4;
+      ctx.fillRect(2, divY, W - 4, 1);
+      ctx.globalAlpha = 1;
+
+      let replyY = divY + 3;
+      const remainingLines = Math.max(1, Math.min(2, Math.floor((63 - replyY) / 9)));
+
+      if (currentInterim) {
+        ctx.fillStyle = accent;
+        ctx.fillText(truncateChars('... ' + clean(currentInterim), 20), 2, replyY);
+      } else {
+        const reply = extractShortReply(entry.opsi?.[0] || '', asciiSafe);
+        const replyLines = wrapTextLines(reply ? '> ' + reply : '> -', 20, remainingLines);
+        ctx.fillStyle = accent;
+        for (const rLine of replyLines) {
+          ctx.fillText(rLine, 2, replyY);
+          replyY += 9;
+        }
+      }
+    }
+
+    function syncAllOledCanvases() {
+      drawOledToCanvas(oledPreviewCanvas, lastEntry);
+      drawOledToCanvas(oledHudCanvas, lastEntry);
+      updateBridgePreview();
+    }
+
+    async function writeBleChunked(text) {
+      if (!bleRxChar || !bleDevice?.gatt?.connected) return false;
+      const bytes = new TextEncoder().encode(text);
+      const chunkSize = 20;
+      bleWriteChain = bleWriteChain.catch(() => {}).then(async () => {
+        for (let i = 0; i < bytes.length; i += chunkSize) {
+          const chunk = bytes.slice(i, i + chunkSize);
+          if (bleRxChar.properties?.writeWithoutResponse && typeof bleRxChar.writeValueWithoutResponse === 'function') {
+            await bleRxChar.writeValueWithoutResponse(chunk);
+          } else {
+            await bleRxChar.writeValue(chunk);
+          }
+          if (i + chunkSize < bytes.length) {
+            await new Promise((r) => setTimeout(r, 15));
+          }
+        }
+      });
+      await bleWriteChain;
+      return true;
+    }
+
+    async function sendToBridge(entry, isManual = false) {
+      const payload = buildBridgePayload(entry);
+      const bleOn = !!(bleRxChar && bleDevice?.gatt?.connected);
+      const wsOn = !!(wsConn && wsConn.readyState === WebSocket.OPEN);
+
+      if (!bleOn && !wsOn) {
+        if (isManual) {
+          setBridgeStatus('Belum ada perangkat BLE/WS tersambung. Paket sudah siap di kotak bawah (bisa disalin).');
+        }
+        return;
+      }
+
+      const sent = [];
+      const errors = [];
+
+      if (bleOn) {
+        try {
+          await writeBleChunked(payload);
+          sent.push('BLE');
+        } catch (err) {
+          errors.push(`BLE: ${err.message || err}`);
+        }
+      }
+
+      if (wsOn) {
+        try {
+          wsConn.send(payload);
+          sent.push('WS');
+        } catch (err) {
+          errors.push(`WS: ${err.message || err}`);
+        }
+      }
+
+      if (errors.length) {
+        setBridgeStatus(`Gagal kirim — ${errors.join(' | ')}`, 'err');
+      } else {
+        const len = new TextEncoder().encode(payload).length;
+        setBridgeStatus(`Terkirim ke ${sent.join('+')} (${len} byte · ${formatClock()})`, 'ok');
+      }
+    }
+
+    async function toggleBleConnection() {
+      if (bleDevice?.gatt?.connected) {
+        bleDevice.gatt.disconnect();
+        bleRxChar = null;
+        updateBridgeMiniBadge();
+        setBridgeStatus('BLE diputus.');
+        return;
+      }
+
+      if (!navigator.bluetooth) {
+        setBridgeStatus('Browser ini belum mendukung Web Bluetooth. Gunakan Chrome Android atau Desktop lewat HTTPS.', 'err');
+        return;
+      }
+
+      try {
+        setBridgeStatus('Membuka pemilih perangkat BLE...');
+        bleDevice = await navigator.bluetooth.requestDevice({
+          acceptAllDevices: true,
+          optionalServices: [BLE_NUS_SERVICE]
+        });
+
+        bleDevice.addEventListener('gattserverdisconnected', () => {
+          bleRxChar = null;
+          updateBridgeMiniBadge();
+          setBridgeStatus('Koneksi BLE terputus.');
+        });
+
+        const server = await bleDevice.gatt.connect();
+        const service = await server.getPrimaryService(BLE_NUS_SERVICE);
+        bleRxChar = await service.getCharacteristic(BLE_NUS_RX);
+        updateBridgeMiniBadge();
+        setBridgeStatus(`BLE tersambung ke ${bleDevice.name || 'ESP32-S3'}!`, 'ok');
+        sendToBridge(lastEntry, false);
+      } catch (err) {
+        bleRxChar = null;
+        updateBridgeMiniBadge();
+        if (err?.name === 'NotFoundError') {
+          setBridgeStatus('Pemilihan perangkat BLE dibatalkan.');
+        } else {
+          setBridgeStatus(`Gagal BLE: ${err.message || err}. Pastikan firmware ESP32 memakai Nordic UART UUID.`, 'err');
+        }
+      }
+    }
+
+    function toggleWsConnection() {
+      if (wsConn && (wsConn.readyState === WebSocket.OPEN || wsConn.readyState === WebSocket.CONNECTING)) {
+        wsConn.close();
+        wsConn = null;
+        updateBridgeMiniBadge();
+        setBridgeStatus('WebSocket diputus.');
+        return;
+      }
+
+      const url = wsUrlInput.value.trim();
+      if (!url) {
+        setBridgeStatus('Isi alamat WebSocket dulu (mis. ws://127.0.0.1:8765).', 'err');
+        return;
+      }
+      localStorage.setItem('gemini_hud_ws_url', url);
+
+      if (location.protocol === 'https:' && /^ws:\/\//i.test(url) && !/^ws:\/\/(localhost|127\.0\.0\.1)/i.test(url)) {
+        setBridgeStatus('Peringatan: Dari halaman HTTPS, Chrome umumnya memblokir ws:// IP LAN. Pakai BLE atau wss://.', 'err');
+      } else {
+        setBridgeStatus(`Menyambungkan WebSocket ke ${url}...`);
+      }
+
+      try {
+        const ws = new WebSocket(url);
+        wsConn = ws;
+
+        ws.onopen = () => {
+          updateBridgeMiniBadge();
+          setBridgeStatus(`WebSocket tersambung ke ${url}`, 'ok');
+          sendToBridge(lastEntry, false);
+        };
+        ws.onerror = () => {
+          updateBridgeMiniBadge();
+          setBridgeStatus(`Koneksi WebSocket gagal (${url}). Cek server atau protokol wss://.`, 'err');
+        };
+        ws.onclose = () => {
+          if (wsConn === ws) wsConn = null;
+          updateBridgeMiniBadge();
+        };
+      } catch (err) {
+        wsConn = null;
+        updateBridgeMiniBadge();
+        setBridgeStatus(`Error WebSocket: ${err.message || err}`, 'err');
+      }
+    }
+
     function saveHistory() {
       try {
         localStorage.setItem('gemini_hud_history', JSON.stringify(historyItems.slice(-MAX_HISTORY)));
@@ -527,13 +1053,20 @@
     }
 
     function renderResultToHud(heard, inti, arti, opsi) {
-      heardEl.textContent = heard || '-';
-      intiEl.textContent = inti || '-';
-      artiEl.textContent = arti || '-';
+      lastEntry = {
+        heard: heard || '-',
+        inti: inti || '-',
+        arti: arti || '-',
+        opsi: Array.isArray(opsi) ? opsi : []
+      };
+
+      heardEl.textContent = lastEntry.heard;
+      intiEl.textContent = lastEntry.inti;
+      artiEl.textContent = lastEntry.arti;
       solutionsBox.textContent = '';
 
-      if (Array.isArray(opsi) && opsi.length) {
-        opsi.forEach((item, i) => {
+      if (lastEntry.opsi.length) {
+        lastEntry.opsi.forEach((item, i) => {
           const div = document.createElement('div');
           div.className = 'suggestion';
           div.textContent = `${i + 1}. ${item}`;
@@ -545,6 +1078,8 @@
         div.textContent = 'Opsi saran tidak tersedia.';
         solutionsBox.appendChild(div);
       }
+
+      syncAllOledCanvases();
     }
 
     function renderHistory() {
@@ -590,6 +1125,7 @@
         card.appendChild(artiDiv);
 
         card.addEventListener('click', () => {
+          currentInterim = '';
           interimEl.textContent = '';
           renderResultToHud(item.heard, item.inti, item.arti, item.opsi || []);
           setStatus(`Menampilkan riwayat (${item.time || '-'})`);
@@ -616,14 +1152,37 @@
       memoryToggleBtn.classList.toggle('active', memoryEnabled);
     }
 
+    function updateStage4TogglesUI() {
+      outputModeSelect.value = outputMode;
+      hudViewSelect.value = oledHudView ? 'oled' : 'text';
+      document.body.classList.toggle('oled-view', oledHudView);
+      hudOledBtn.classList.toggle('active', oledHudView);
+      hudOledBtn.textContent = oledHudView ? 'Teks' : 'OLED';
+
+      bridgeFormatSelect.value = bridgeFormat;
+      asciiToggleBtn.textContent = `ASCII Aman: ${asciiSafe ? 'ON' : 'OFF'}`;
+      asciiToggleBtn.classList.toggle('active', asciiSafe);
+      autoSendBtn.textContent = `Auto-Kirim: ${autoSendBridge ? 'ON' : 'OFF'}`;
+      autoSendBtn.classList.toggle('active', autoSendBridge);
+      syncAllOledCanvases();
+    }
+
+    function toggleOledHudView() {
+      oledHudView = !oledHudView;
+      localStorage.setItem('gemini_hud_oled_view', oledHudView ? '1' : '0');
+      updateStage4TogglesUI();
+    }
+
     function toggleInterim() {
       interimEnabled = !interimEnabled;
       localStorage.setItem('gemini_hud_interim', interimEnabled ? 'on' : 'off');
-      if (!interimEnabled) interimEl.textContent = '';
-      updateChatTogglesUI();
-      if (isListening && activeRec) {
-        restartRecognitionInstance();
+      if (!interimEnabled) {
+        currentInterim = '';
+        interimEl.textContent = '';
+        syncAllOledCanvases();
       }
+      updateChatTogglesUI();
+      if (isListening && activeRec) restartRecognitionInstance();
     }
 
     function toggleMemory() {
@@ -691,6 +1250,8 @@
     function updateOpticsUI() {
       hudContent.style.setProperty('--mx', mirrorH ? '-1' : '1');
       hudContent.style.setProperty('--my', mirrorV ? '-1' : '1');
+      oledPreviewCanvas.style.setProperty('--mx', mirrorH ? '-1' : '1');
+      oledPreviewCanvas.style.setProperty('--my', mirrorV ? '-1' : '1');
 
       mirrorHBtn.textContent = `Mirror H: ${mirrorH ? 'ON' : 'OFF'}`;
       mirrorHBtn.classList.toggle('active', mirrorH);
@@ -699,6 +1260,8 @@
       mirrorVBtn.textContent = `Flip V: ${mirrorV ? 'ON' : 'OFF'}`;
       mirrorVBtn.classList.toggle('active', mirrorV);
       hudMirrorVBtn.classList.toggle('active', mirrorV);
+
+      updateBridgePreview();
     }
 
     function toggleMirrorH() {
@@ -739,6 +1302,7 @@
       root.setProperty('--hud-badge-border', t.badgeBorder);
       hudColorSelect.value = key;
       localStorage.setItem('gemini_hud_theme', key);
+      syncAllOledCanvases();
     }
 
     async function enterHudMode() {
@@ -783,7 +1347,7 @@
       if (isListening) {
         toggleBtn.textContent = 'Stop Mikrofon';
         toggleBtn.classList.add('stop');
-        hudMicBtn.textContent = 'Stop Mic';
+        hudMicBtn.textContent = 'Stop';
         hudMicBtn.classList.add('mic-live');
       } else {
         toggleBtn.textContent = 'Mulai Dengerin (Mikrofon)';
@@ -791,6 +1355,7 @@
         hudMicBtn.textContent = 'Mic';
         hudMicBtn.classList.remove('mic-live');
       }
+      syncAllOledCanvases();
     }
 
     function ensureModelOption(id, label) {
@@ -876,19 +1441,42 @@
       setStatus(`Status: Model dipilih -> ${modelSelect.value.replace(/^models\//, '')}`);
     });
 
-    // Terapkan setelan visual & riwayat
+    const savedWsUrl = localStorage.getItem('gemini_hud_ws_url');
+    if (savedWsUrl) wsUrlInput.value = savedWsUrl;
+
+    // Inisialisasi tampilan Tahap 2–4
     applyHudSize(localStorage.getItem('gemini_hud_size') || 'normal');
     applyHudTheme(localStorage.getItem('gemini_hud_theme') || 'green');
     updateOpticsUI();
     updateChatTogglesUI();
+    updateStage4TogglesUI();
     updateWakeUI();
     updateMicUI();
+    updateBridgeMiniBadge();
     renderHistory();
 
-    function buildSystemInstruction(context, myName) {
+    function buildSystemInstruction(context, myName, mode) {
       const identityRule = myName
         ? `Nama saya: ${myName}. Jangan mengarang fakta pribadi lain tentang saya.`
         : `Jangan mengarang nama atau fakta pribadi tentang saya.`;
+
+      if (mode === 'oled') {
+        return `Kamu asisten kacamata pintar layar OLED mini (128x64 piksel).
+Konteks: ${context}
+${identityRule}
+
+Aturan WAJIB super ringkas:
+1. INTI maks 3 kata.
+2. ARTI (Indonesia natural) HANYA kalimat terbaru, maks 10 kata.
+3. 2 opsi balasan berbeda, tiap opsi maks 7 kata bahasa asli lawan bicara + arti singkat (maks 4 kata) dalam kurung.
+4. Tanpa markdown (**), pembuka, atau penutup. Mulai langsung dengan INTI:.
+
+Format wajib:
+INTI: [maks 3 kata]
+ARTI: [maks 10 kata]
+1. [opsi 1] (arti singkat)
+2. [opsi 2] (arti singkat)`;
+      }
 
       return `Kamu adalah asisten percakapan real-time untuk kacamata pintar.
 Bantu saya merespons satu kalimat ucapan lawan bicara agar bisa dibaca sekilas dalam <3 detik.
@@ -1096,7 +1684,7 @@ ARTI: [terjemahan natural]
       window.speechSynthesis.speak(utter);
     }
 
-    async function callWithFallback(key, modelName, promptText, sysInst, thinkingLevel, signal) {
+    async function callWithFallback(key, modelName, promptText, sysInst, thinkingLevel, maxTokens, signal) {
       const normModel = modelName.startsWith('models/') ? modelName : `models/${modelName}`;
       const logs = [];
 
@@ -1105,8 +1693,8 @@ ARTI: [terjemahan natural]
         input: promptText,
         system_instruction: sysInst,
         generation_config: withThinking
-          ? { max_output_tokens: 512, thinking_level: thinkingLevel }
-          : { max_output_tokens: 512 }
+          ? { max_output_tokens: maxTokens, thinking_level: thinkingLevel }
+          : { max_output_tokens: maxTokens }
       });
 
       let res = await fetch(
@@ -1146,7 +1734,7 @@ ARTI: [terjemahan natural]
             body: JSON.stringify({
               systemInstruction: { parts: [{ text: sysInst }] },
               contents: [{ role: 'user', parts: [{ text: promptText }] }],
-              generationConfig: { maxOutputTokens: 512, temperature: 0.4 }
+              generationConfig: { maxOutputTokens: maxTokens, temperature: 0.4 }
             }),
             signal
           }
@@ -1173,7 +1761,6 @@ ARTI: [terjemahan natural]
         return;
       }
 
-      // Filter suara nyangkut / kalimat kembar dari mikrofon
       if (source === 'mic') {
         const stripped = cleanTranscript.replace(/[^\p{L}\p{N}]/gu, '');
         if (stripped.length < 2) return;
@@ -1186,7 +1773,6 @@ ARTI: [terjemahan natural]
         lastFinalAt = now;
       }
 
-      // Batalkan request sebelumnya kalau kalimat baru keburu masuk
       if (activeAbortController) {
         activeAbortController.abort();
       }
@@ -1201,10 +1787,12 @@ ARTI: [terjemahan natural]
       const selectedModel = modelSelect.value;
       const shortModel = selectedModel.replace(/^models\//, '');
       const promptText = buildUserPrompt(cleanTranscript);
+      const maxTokens = outputMode === 'oled' ? 256 : 512;
 
       heardEl.textContent = cleanTranscript;
+      currentInterim = '';
       interimEl.textContent = '';
-      setStatus(`Status: Memproses pakai ${shortModel} (${thinkingLevel})...`);
+      setStatus(`Status: Memproses pakai ${shortModel} (${outputMode === 'oled' ? 'OLED' : thinkingLevel})...`);
       testBtn.disabled = true;
 
       try {
@@ -1212,8 +1800,9 @@ ARTI: [terjemahan natural]
           key,
           selectedModel,
           promptText,
-          buildSystemInstruction(context, myName),
+          buildSystemInstruction(context, myName, outputMode),
           thinkingLevel,
+          maxTokens,
           controller.signal
         );
 
@@ -1224,7 +1813,7 @@ ARTI: [terjemahan natural]
         const speedLevel = elapsedNum < 2.5 ? 'fast' : elapsedNum <= 4.0 ? 'mid' : 'slow';
 
         debugEl.textContent =
-          `Model: ${shortModel} | Mikir: ${thinkingLevel} | Waktu: ${elapsed} dtk | Memori: ${memoryEnabled ? 'ON' : 'OFF'}\n` +
+          `Model: ${shortModel} | Mikir: ${thinkingLevel} | Format: ${outputMode} | Waktu: ${elapsed} dtk | Memori: ${memoryEnabled ? 'ON' : 'OFF'}\n` +
           JSON.stringify(result.logs, null, 2);
 
         if (!result.ok) {
@@ -1256,13 +1845,14 @@ ARTI: [terjemahan natural]
             arti: parsed.arti || '-',
             opsi: parsed.opsi
           });
+          if (autoSendBridge) sendToBridge(lastEntry, false);
           speakIndonesian(parsed.arti, parsed.opsi[0]);
         }
 
         setStatus(
           isListening
-            ? `Aktif mendengarkan | ${elapsed} dtk (${thinkingLevel})`
-            : `Selesai | ${shortModel} · ${elapsed} dtk (${thinkingLevel} · ${result.endpoint})`,
+            ? `Aktif | ${elapsed} dtk (${outputMode === 'oled' ? 'OLED' : thinkingLevel})`
+            : `Selesai | ${shortModel} · ${elapsed} dtk (${outputMode} · ${result.endpoint})`,
           speedLevel
         );
       } catch (err) {
@@ -1308,10 +1898,13 @@ ARTI: [terjemahan natural]
         }
 
         if (interimEnabled) {
+          currentInterim = interimBuf;
           interimEl.textContent = interimBuf ? `… ${interimBuf}` : '';
+          syncAllOledCanvases();
         }
 
         if (finalBuf) {
+          currentInterim = '';
           interimEl.textContent = '';
           processWithAI(finalBuf, 'mic');
         }
@@ -1326,6 +1919,7 @@ ARTI: [terjemahan natural]
           isListening = false;
           clearTimeout(restartTimer);
           activeRec = null;
+          currentInterim = '';
           interimEl.textContent = '';
           updateMicUI();
           syncWakeLock();
@@ -1385,6 +1979,7 @@ ARTI: [terjemahan natural]
         if (oldRec) {
           try { oldRec.stop(); } catch (_) {}
         }
+        currentInterim = '';
         interimEl.textContent = '';
         updateMicUI();
         setStatus('Status: Berhenti');
@@ -1406,7 +2001,7 @@ ARTI: [terjemahan natural]
       }
     }
 
-    // Event bindings
+    // Event bindings utama
     loadModelsBtn.addEventListener('click', loadAvailableModels);
     testBtn.addEventListener('click', runManualTest);
     toggleBtn.addEventListener('click', toggleListen);
@@ -1432,6 +2027,47 @@ ARTI: [terjemahan natural]
     hudSizeBtn.addEventListener('click', cycleHudSize);
     hudColorSelect.addEventListener('change', () => applyHudTheme(hudColorSelect.value));
 
+    // Event bindings Tahap 4 (OLED & Bridge)
+    outputModeSelect.addEventListener('change', () => {
+      outputMode = outputModeSelect.value === 'oled' ? 'oled' : 'full';
+      localStorage.setItem('gemini_hud_output_mode', outputMode);
+      setStatus(`Status: Format output -> ${outputMode === 'oled' ? 'Super Ringkas (OLED)' : 'Lengkap (HUD HP)'}`);
+    });
+    hudViewSelect.addEventListener('change', () => {
+      oledHudView = hudViewSelect.value === 'oled';
+      localStorage.setItem('gemini_hud_oled_view', oledHudView ? '1' : '0');
+      updateStage4TogglesUI();
+    });
+    hudOledBtn.addEventListener('click', toggleOledHudView);
+
+    bridgeFormatSelect.addEventListener('change', () => {
+      bridgeFormat = bridgeFormatSelect.value === 'json' ? 'json' : 'txt';
+      localStorage.setItem('gemini_hud_bridge_fmt', bridgeFormat);
+      updateBridgePreview();
+    });
+    asciiToggleBtn.addEventListener('click', () => {
+      asciiSafe = !asciiSafe;
+      localStorage.setItem('gemini_hud_ascii', asciiSafe ? '1' : '0');
+      updateStage4TogglesUI();
+    });
+    autoSendBtn.addEventListener('click', () => {
+      autoSendBridge = !autoSendBridge;
+      localStorage.setItem('gemini_hud_auto_send', autoSendBridge ? '1' : '0');
+      updateStage4TogglesUI();
+    });
+    bleConnectBtn.addEventListener('click', toggleBleConnection);
+    wsConnectBtn.addEventListener('click', toggleWsConnection);
+    bridgeSendTestBtn.addEventListener('click', () => sendToBridge(lastEntry, true));
+    bridgeCopyBtn.addEventListener('click', async () => {
+      const payload = buildBridgePayload(lastEntry);
+      try {
+        await navigator.clipboard.writeText(payload);
+        setBridgeStatus('Paket berhasil disalin ke clipboard.', 'ok');
+      } catch (_) {
+        setBridgeStatus('Gagal menyalin otomatis — blok teks di kotak paket lalu salin manual.', 'err');
+      }
+    });
+
     // Shortcut keyboard (laptop)
     document.addEventListener('keydown', (e) => {
       const tag = (document.activeElement?.tagName || '').toLowerCase();
@@ -1447,6 +2083,8 @@ ARTI: [terjemahan natural]
         toggleMirrorH();
       } else if (key === 'v') {
         toggleMirrorV();
+      } else if (key === 'o') {
+        toggleOledHudView();
       }
     });
   </script>
