@@ -33,8 +33,21 @@
       width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid #1f4d3b;
       background: #070d0b; color: #eafff6; font-size: 14px; margin-bottom: 10px;
     }
+    select {
+      appearance: none;
+      -webkit-appearance: none;
+      padding-right: 30px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      overflow: hidden;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%237cc9a8' d='M2.2 4.2L6 8l3.8-3.8-.9-.9L6 6.2 3.1 3.3z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      background-size: 12px 12px;
+    }
+    select option { background: #070d0b; color: #eafff6; }
     .row { display: flex; gap: 8px; }
-    .row > div { flex: 1; }
+    .row > div { flex: 1; min-width: 0; }
     button {
       background: #00ff9d; color: #03140d; font-weight: 700; border: none; cursor: pointer;
     }
@@ -57,7 +70,7 @@
       background: #00ff9d; color: #03140d; border-color: #00ff9d;
     }
     .optics-row {
-      display: flex; gap: 6px; margin-bottom: 10px;
+      display: flex; gap: 6px; margin-bottom: 8px;
     }
     .optics-row button {
       flex: 1; border-radius: 8px; padding: 8px 6px;
@@ -77,7 +90,13 @@
       transition: transform 0.15s ease;
     }
     .tag { font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: var(--hud-dim); }
-    .heard { color: var(--hud-heard); font-size: 13px; margin: 4px 0 12px; min-height: 18px; }
+    .heard { color: var(--hud-heard); font-size: 13px; margin: 4px 0 4px; min-height: 18px; }
+    .interim {
+      color: var(--hud-accent); font-size: 12px; font-style: italic; opacity: 0.78;
+      margin: 0 0 10px; min-height: 0;
+    }
+    .interim:empty { display: none; margin: 0; }
+    .heard-spacer { height: 8px; }
     .inti {
       display: inline-block; background: var(--hud-badge-bg); color: var(--hud-accent);
       border: 1px solid var(--hud-badge-border); border-radius: 6px; padding: 4px 8px;
@@ -104,10 +123,44 @@
     .status.fast { color: #00ff9d; font-weight: 600; }
     .status.mid { color: #ffd166; font-weight: 600; }
     .status.slow { color: #ff7b7b; font-weight: 600; }
-    .wake-badge {
-      font-size: 11px; color: #5da889;
-    }
+    .wake-badge { font-size: 11px; color: #5da889; }
     .wake-badge.on { color: #00ff9d; }
+
+    /* Panel Riwayat Percakapan (Tahap 3) */
+    .history-panel {
+      margin-top: 12px; border: 1px solid #16382b; background: #070d0b;
+      border-radius: 12px; padding: 12px;
+    }
+    .history-header {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      margin-bottom: 8px;
+    }
+    .history-header span {
+      font-size: 11px; letter-spacing: 0.8px; text-transform: uppercase; color: #7cc9a8;
+    }
+    .history-header button {
+      width: auto; margin: 0; padding: 5px 10px; font-size: 11px; border-radius: 6px;
+      background: #1a2822; color: #b8f5dc; border: 1px solid #2b4d3f; font-weight: 600;
+    }
+    .history-list {
+      display: flex; flex-direction: column; gap: 8px;
+      max-height: 240px; overflow-y: auto;
+    }
+    .history-empty {
+      font-size: 12px; color: #5d8f79; text-align: center; padding: 8px 0;
+    }
+    .history-item {
+      border: 1px solid #16382b; background: #0a120f; border-radius: 8px;
+      padding: 8px 10px; cursor: pointer;
+    }
+    .history-item:hover { border-color: #2c6e54; }
+    .history-meta {
+      display: flex; justify-content: space-between; gap: 8px;
+      font-size: 10px; color: #5da889; margin-bottom: 3px;
+    }
+    .history-inti { color: #00ff9d; font-weight: 600; }
+    .history-heard { font-size: 12px; color: #b8e6d3; margin-bottom: 2px; }
+    .history-arti { font-size: 13px; color: #ffffff; font-weight: 600; line-height: 1.3; }
 
     /* Bar tombol mini khusus saat Mode HUD aktif */
     .hud-controls {
@@ -133,6 +186,7 @@
       padding: 0; background: #000000; overflow: hidden;
     }
     body.hud-active .panel,
+    body.hud-active .history-panel,
     body.hud-active details {
       display: none;
     }
@@ -154,7 +208,10 @@
       font-size: 11px; opacity: 0.7; letter-spacing: 1.4px;
     }
     body.hud-active .heard {
-      font-size: 14px; opacity: 0.6; margin: 2px 0 14px;
+      font-size: 14px; opacity: 0.65; margin: 2px 0 4px;
+    }
+    body.hud-active .interim {
+      font-size: 15px; opacity: 0.9; margin: 0 0 12px;
     }
     body.hud-active .inti {
       background: transparent; border: 1px solid var(--hud-accent);
@@ -168,7 +225,6 @@
       border-radius: 0; padding: 6px 0 6px 14px; margin-bottom: 12px;
       font-size: 19px; font-weight: 600; line-height: 1.35;
     }
-    /* Skala huruf HUD */
     body.hud-active[data-hud-size="large"] .inti { font-size: 18px; }
     body.hud-active[data-hud-size="large"] .arti { font-size: 36px; }
     body.hud-active[data-hud-size="large"] .suggestion { font-size: 24px; }
@@ -273,6 +329,12 @@
 
     <button id="toggleBtn" type="button">Mulai Dengerin (Mikrofon)</button>
 
+    <div class="section-title">Pengalaman Ngobrol (Tahap 3)</div>
+    <div class="optics-row">
+      <button type="button" class="pill-toggle" id="interimToggleBtn">Live Teks: ON</button>
+      <button type="button" class="pill-toggle" id="memoryToggleBtn">Ingat Obrolan: ON</button>
+    </div>
+
     <div class="section-title">Mode HUD &amp; Optik (Tahap 2)</div>
     <div class="row">
       <div>
@@ -306,6 +368,8 @@
     <div class="hud-content" id="hudContent" title="Tap untuk meredupkan / memunculkan tombol saat Mode HUD">
       <div class="tag">Ucapan Lawan Bicara</div>
       <div class="heard" id="heardText">-</div>
+      <div class="interim" id="interimText"></div>
+      <div class="heard-spacer"></div>
 
       <div class="tag">Inti / Maksud</div>
       <div class="inti" id="intiText">Menunggu...</div>
@@ -321,7 +385,7 @@
 
     <div class="hud-footer" id="hudFooter">
       <div class="status-line">
-        <span class="status" id="statusText">Status: Siap (Tahap 2)</span>
+        <span class="status" id="statusText">Status: Siap (Tahap 3)</span>
         <span class="wake-badge" id="wakeStatus"></span>
       </div>
       <div class="hud-controls">
@@ -331,6 +395,16 @@
         <button type="button" id="hudSizeBtn">A</button>
         <button type="button" class="exit-btn" id="exitHudBtn">Keluar</button>
       </div>
+    </div>
+  </div>
+
+  <div class="history-panel" id="historyPanel">
+    <div class="history-header">
+      <span id="historyTitle">Riwayat Singkat (0)</span>
+      <button type="button" id="clearHistoryBtn">Hapus Riwayat</button>
+    </div>
+    <div class="history-list" id="historyList">
+      <div class="history-empty">Belum ada riwayat percakapan.</div>
     </div>
   </div>
 
@@ -351,9 +425,21 @@
     const presetButtons = Array.from(document.querySelectorAll('.preset'));
     const testBtn = document.getElementById('testBtn');
     const toggleBtn = document.getElementById('toggleBtn');
+    const heardEl = document.getElementById('heardText');
+    const interimEl = document.getElementById('interimText');
+    const intiEl = document.getElementById('intiText');
+    const artiEl = document.getElementById('artiText');
+    const solutionsBox = document.getElementById('solutionsBox');
     const statusEl = document.getElementById('statusText');
     const wakeStatusEl = document.getElementById('wakeStatus');
     const debugEl = document.getElementById('debugBox');
+
+    // Elemen Tahap 3 (Live Teks, Konteks Obrolan & Riwayat)
+    const interimToggleBtn = document.getElementById('interimToggleBtn');
+    const memoryToggleBtn = document.getElementById('memoryToggleBtn');
+    const historyTitleEl = document.getElementById('historyTitle');
+    const historyListEl = document.getElementById('historyList');
+    const clearHistoryBtn = document.getElementById('clearHistoryBtn');
 
     // Elemen Tahap 2 (Mode HUD, Optik & Wake Lock)
     const hudContent = document.getElementById('hudContent');
@@ -369,6 +455,9 @@
     const hudMirrorHBtn = document.getElementById('hudMirrorHBtn');
     const hudMirrorVBtn = document.getElementById('hudMirrorVBtn');
     const hudSizeBtn = document.getElementById('hudSizeBtn');
+
+    const MAX_HISTORY = 15;
+    const DUPLICATE_WINDOW_MS = 2500;
 
     const HUD_THEMES = {
       green: {
@@ -397,20 +486,151 @@
       }
     };
 
-    let recognition = null;
+    let activeRec = null;
+    let restartTimer = null;
     let isListening = false;
     let isHudActive = false;
     let enteredNativeFs = false;
     let requestSeq = 0;
+    let activeAbortController = null;
     let wakeLockSentinel = null;
+    let lastFinalNorm = '';
+    let lastFinalAt = 0;
 
     let mirrorH = localStorage.getItem('gemini_hud_mirror_h') === '1';
     let mirrorV = localStorage.getItem('gemini_hud_mirror_v') === '1';
     let wakeLockEnabled = localStorage.getItem('gemini_hud_wakelock') !== 'off';
+    let interimEnabled = localStorage.getItem('gemini_hud_interim') !== 'off';
+    let memoryEnabled = localStorage.getItem('gemini_hud_memory') !== 'off';
+
+    let historyItems = [];
+    try {
+      const savedHist = JSON.parse(localStorage.getItem('gemini_hud_history') || '[]');
+      if (Array.isArray(savedHist)) historyItems = savedHist.slice(-MAX_HISTORY);
+    } catch (_) {
+      historyItems = [];
+    }
 
     function setStatus(text, level = 'normal') {
       statusEl.textContent = text;
       statusEl.className = 'status' + (level !== 'normal' ? ` ${level}` : '');
+    }
+
+    function saveHistory() {
+      try {
+        localStorage.setItem('gemini_hud_history', JSON.stringify(historyItems.slice(-MAX_HISTORY)));
+      } catch (_) {}
+    }
+
+    function formatClock(date = new Date()) {
+      return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function renderResultToHud(heard, inti, arti, opsi) {
+      heardEl.textContent = heard || '-';
+      intiEl.textContent = inti || '-';
+      artiEl.textContent = arti || '-';
+      solutionsBox.textContent = '';
+
+      if (Array.isArray(opsi) && opsi.length) {
+        opsi.forEach((item, i) => {
+          const div = document.createElement('div');
+          div.className = 'suggestion';
+          div.textContent = `${i + 1}. ${item}`;
+          solutionsBox.appendChild(div);
+        });
+      } else {
+        const div = document.createElement('div');
+        div.className = 'suggestion';
+        div.textContent = 'Opsi saran tidak tersedia.';
+        solutionsBox.appendChild(div);
+      }
+    }
+
+    function renderHistory() {
+      historyTitleEl.textContent = `Riwayat Singkat (${historyItems.length})`;
+      historyListEl.textContent = '';
+
+      if (!historyItems.length) {
+        const empty = document.createElement('div');
+        empty.className = 'history-empty';
+        empty.textContent = 'Belum ada riwayat percakapan.';
+        historyListEl.appendChild(empty);
+        return;
+      }
+
+      [...historyItems].reverse().forEach((item) => {
+        const card = document.createElement('div');
+        card.className = 'history-item';
+        card.title = 'Tap untuk tampilkan ulang di layar HUD';
+
+        const meta = document.createElement('div');
+        meta.className = 'history-meta';
+
+        const intiSpan = document.createElement('span');
+        intiSpan.className = 'history-inti';
+        intiSpan.textContent = item.inti || 'Info';
+
+        const timeSpan = document.createElement('span');
+        timeSpan.textContent = item.time || '';
+
+        meta.appendChild(intiSpan);
+        meta.appendChild(timeSpan);
+
+        const heardDiv = document.createElement('div');
+        heardDiv.className = 'history-heard';
+        heardDiv.textContent = item.heard || '-';
+
+        const artiDiv = document.createElement('div');
+        artiDiv.className = 'history-arti';
+        artiDiv.textContent = item.arti || '-';
+
+        card.appendChild(meta);
+        card.appendChild(heardDiv);
+        card.appendChild(artiDiv);
+
+        card.addEventListener('click', () => {
+          interimEl.textContent = '';
+          renderResultToHud(item.heard, item.inti, item.arti, item.opsi || []);
+          setStatus(`Menampilkan riwayat (${item.time || '-'})`);
+        });
+
+        historyListEl.appendChild(card);
+      });
+    }
+
+    function pushHistory(entry) {
+      historyItems.push(entry);
+      if (historyItems.length > MAX_HISTORY) {
+        historyItems = historyItems.slice(-MAX_HISTORY);
+      }
+      saveHistory();
+      renderHistory();
+    }
+
+    function updateChatTogglesUI() {
+      interimToggleBtn.textContent = `Live Teks: ${interimEnabled ? 'ON' : 'OFF'}`;
+      interimToggleBtn.classList.toggle('active', interimEnabled);
+
+      memoryToggleBtn.textContent = `Ingat Obrolan: ${memoryEnabled ? 'ON' : 'OFF'}`;
+      memoryToggleBtn.classList.toggle('active', memoryEnabled);
+    }
+
+    function toggleInterim() {
+      interimEnabled = !interimEnabled;
+      localStorage.setItem('gemini_hud_interim', interimEnabled ? 'on' : 'off');
+      if (!interimEnabled) interimEl.textContent = '';
+      updateChatTogglesUI();
+      if (isListening && activeRec) {
+        restartRecognitionInstance();
+      }
+    }
+
+    function toggleMemory() {
+      memoryEnabled = !memoryEnabled;
+      localStorage.setItem('gemini_hud_memory', memoryEnabled ? 'on' : 'off');
+      updateChatTogglesUI();
+      setStatus(`Status: Ingat konteks obrolan -> ${memoryEnabled ? 'ON (2 kalimat terakhir)' : 'OFF'}`);
     }
 
     function updateWakeUI() {
@@ -465,9 +685,7 @@
     }
 
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') {
-        syncWakeLock();
-      }
+      if (document.visibilityState === 'visible') syncWakeLock();
     });
 
     function updateOpticsUI() {
@@ -617,6 +835,10 @@
     if (savedLang) srcLangSelect.value = savedLang;
     srcLangSelect.addEventListener('change', () => {
       localStorage.setItem('gemini_hud_lang', srcLangSelect.value);
+      if (isListening && activeRec) {
+        restartRecognitionInstance();
+        setStatus(`Aktif mendengarkan (${srcLangSelect.options[srcLangSelect.selectedIndex].text})...`, 'fast');
+      }
     });
 
     const savedTts = localStorage.getItem('gemini_hud_tts');
@@ -654,12 +876,14 @@
       setStatus(`Status: Model dipilih -> ${modelSelect.value.replace(/^models\//, '')}`);
     });
 
-    // Terapkan setelan visual Tahap 2
+    // Terapkan setelan visual & riwayat
     applyHudSize(localStorage.getItem('gemini_hud_size') || 'normal');
     applyHudTheme(localStorage.getItem('gemini_hud_theme') || 'green');
     updateOpticsUI();
+    updateChatTogglesUI();
     updateWakeUI();
     updateMicUI();
+    renderHistory();
 
     function buildSystemInstruction(context, myName) {
       const identityRule = myName
@@ -673,7 +897,7 @@ Konteks: ${context}
 ${identityRule}
 
 Aturan wajib:
-1. Terjemahkan ke Bahasa Indonesia natural dan ringkas.
+1. Terjemahkan HANYA kalimat terbaru lawan bicara ke Bahasa Indonesia natural dan ringkas.
 2. Deteksi maksud/emosi lawan bicara (maks 5 kata).
 3. Berikan 2 opsi balasan berbeda sudut pandang (Opsi 1 kooperatif/aman, Opsi 2 mengarahkan/solusi).
 4. Tiap opsi maks 12 kata dalam bahasa asli lawan bicara, diikuti arti singkat Indonesia dalam kurung.
@@ -684,6 +908,18 @@ INTI: [maksud/emosi]
 ARTI: [terjemahan natural]
 1. [Opsi 1] (arti singkat)
 2. [Opsi 2] (arti singkat)`;
+    }
+
+    function buildUserPrompt(transcript) {
+      if (!memoryEnabled || !historyItems.length) {
+        return transcript;
+      }
+      const recent = historyItems
+        .slice(-2)
+        .map((h) => `- Lawan: "${h.heard}" | Inti: ${h.inti || '-'}`)
+        .join('\n');
+
+      return `Riwayat singkat (hanya referensi konteks, JANGAN diterjemahkan ulang):\n${recent}\n\nKalimat terbaru lawan bicara:\n${transcript}`;
     }
 
     async function safeJson(res) {
@@ -860,13 +1096,13 @@ ARTI: [terjemahan natural]
       window.speechSynthesis.speak(utter);
     }
 
-    async function callWithFallback(key, modelName, transcript, sysInst, thinkingLevel) {
+    async function callWithFallback(key, modelName, promptText, sysInst, thinkingLevel, signal) {
       const normModel = modelName.startsWith('models/') ? modelName : `models/${modelName}`;
       const logs = [];
 
       const makeInteractionsBody = (withThinking) => ({
         model: normModel,
-        input: transcript,
+        input: promptText,
         system_instruction: sysInst,
         generation_config: withThinking
           ? { max_output_tokens: 512, thinking_level: thinkingLevel }
@@ -878,7 +1114,8 @@ ARTI: [terjemahan natural]
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(makeInteractionsBody(true))
+          body: JSON.stringify(makeInteractionsBody(true)),
+          signal
         }
       );
       let data = await safeJson(res);
@@ -890,7 +1127,8 @@ ARTI: [terjemahan natural]
           {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(makeInteractionsBody(false))
+            body: JSON.stringify(makeInteractionsBody(false)),
+            signal
           }
         );
         data = await safeJson(res);
@@ -907,9 +1145,10 @@ ARTI: [terjemahan natural]
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               systemInstruction: { parts: [{ text: sysInst }] },
-              contents: [{ role: 'user', parts: [{ text: transcript }] }],
+              contents: [{ role: 'user', parts: [{ text: promptText }] }],
               generationConfig: { maxOutputTokens: 512, temperature: 0.4 }
-            })
+            }),
+            signal
           }
         );
         const data2 = await safeJson(res2);
@@ -922,7 +1161,10 @@ ARTI: [terjemahan natural]
       return { ok: false, res, data, logs, endpoint: 'interactions' };
     }
 
-    async function processWithAI(transcript) {
+    async function processWithAI(transcript, source = 'mic') {
+      const cleanTranscript = (transcript || '').trim();
+      if (!cleanTranscript) return;
+
       const key = apiKeyInput.value.trim();
       if (!key) {
         setStatus('Status: Isi Gemini API Key dulu ya sob.', 'slow');
@@ -931,6 +1173,26 @@ ARTI: [terjemahan natural]
         return;
       }
 
+      // Filter suara nyangkut / kalimat kembar dari mikrofon
+      if (source === 'mic') {
+        const stripped = cleanTranscript.replace(/[^\p{L}\p{N}]/gu, '');
+        if (stripped.length < 2) return;
+        const norm = cleanTranscript.toLowerCase();
+        const now = Date.now();
+        if (norm === lastFinalNorm && now - lastFinalAt < DUPLICATE_WINDOW_MS) {
+          return;
+        }
+        lastFinalNorm = norm;
+        lastFinalAt = now;
+      }
+
+      // Batalkan request sebelumnya kalau kalimat baru keburu masuk
+      if (activeAbortController) {
+        activeAbortController.abort();
+      }
+      const controller = new AbortController();
+      activeAbortController = controller;
+
       const currentSeq = ++requestSeq;
       const startedAt = performance.now();
       const context = contextInput.value.trim() || 'Percakapan umum';
@@ -938,8 +1200,10 @@ ARTI: [terjemahan natural]
       const thinkingLevel = thinkingSelect.value;
       const selectedModel = modelSelect.value;
       const shortModel = selectedModel.replace(/^models\//, '');
+      const promptText = buildUserPrompt(cleanTranscript);
 
-      document.getElementById('heardText').textContent = transcript;
+      heardEl.textContent = cleanTranscript;
+      interimEl.textContent = '';
       setStatus(`Status: Memproses pakai ${shortModel} (${thinkingLevel})...`);
       testBtn.disabled = true;
 
@@ -947,19 +1211,21 @@ ARTI: [terjemahan natural]
         const result = await callWithFallback(
           key,
           selectedModel,
-          transcript,
+          promptText,
           buildSystemInstruction(context, myName),
-          thinkingLevel
+          thinkingLevel,
+          controller.signal
         );
+
+        if (currentSeq !== requestSeq) return;
+
         const elapsedNum = (performance.now() - startedAt) / 1000;
         const elapsed = elapsedNum.toFixed(1);
         const speedLevel = elapsedNum < 2.5 ? 'fast' : elapsedNum <= 4.0 ? 'mid' : 'slow';
 
         debugEl.textContent =
-          `Model: ${shortModel} | Mikir: ${thinkingLevel} | Waktu: ${elapsed} dtk\n` +
+          `Model: ${shortModel} | Mikir: ${thinkingLevel} | Waktu: ${elapsed} dtk | Memori: ${memoryEnabled ? 'ON' : 'OFF'}\n` +
           JSON.stringify(result.logs, null, 2);
-
-        if (currentSeq !== requestSeq) return;
 
         if (!result.ok) {
           const msg = result.data?.error?.message || `HTTP ${result.res.status}`;
@@ -979,23 +1245,17 @@ ARTI: [terjemahan natural]
         }
 
         const parsed = parseHudOutput(rawText);
-        const box = document.getElementById('solutionsBox');
-        box.textContent = '';
-
         if (!parsed.inti && !parsed.arti && parsed.opsi.length === 0) {
-          document.getElementById('intiText').textContent = 'Respons Mentah';
-          document.getElementById('artiText').textContent = rawText;
+          renderResultToHud(cleanTranscript, 'Respons Mentah', rawText, []);
         } else {
-          document.getElementById('intiText').textContent = parsed.inti || '-';
-          document.getElementById('artiText').textContent = parsed.arti || '-';
-
-          parsed.opsi.forEach((item, i) => {
-            const div = document.createElement('div');
-            div.className = 'suggestion';
-            div.textContent = `${i + 1}. ${item}`;
-            box.appendChild(div);
+          renderResultToHud(cleanTranscript, parsed.inti, parsed.arti, parsed.opsi);
+          pushHistory({
+            time: formatClock(),
+            heard: cleanTranscript,
+            inti: parsed.inti || '-',
+            arti: parsed.arti || '-',
+            opsi: parsed.opsi
           });
-
           speakIndonesian(parsed.arti, parsed.opsi[0]);
         }
 
@@ -1006,18 +1266,108 @@ ARTI: [terjemahan natural]
           speedLevel
         );
       } catch (err) {
-        if (currentSeq !== requestSeq) return;
+        if (err?.name === 'AbortError' || currentSeq !== requestSeq) {
+          return;
+        }
         debugEl.textContent = String(err);
         setStatus(`Error koneksi/CORS: ${err.message || err}`, 'slow');
       } finally {
-        if (currentSeq === requestSeq) testBtn.disabled = false;
+        if (currentSeq === requestSeq) {
+          activeAbortController = null;
+          testBtn.disabled = false;
+        }
       }
     }
 
     function runManualTest() {
       const text = document.getElementById('manualText').value.trim();
       if (!text) return;
-      processWithAI(text);
+      processWithAI(text, 'manual');
+    }
+
+    function createAndStartRecognition() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const rec = new SpeechRec();
+      rec.lang = srcLangSelect.value;
+      rec.continuous = true;
+      rec.interimResults = interimEnabled;
+
+      rec.onresult = (event) => {
+        if (rec !== activeRec) return;
+        let finalBuf = '';
+        let interimBuf = '';
+
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const piece = (event.results[i][0]?.transcript || '').trim();
+          if (!piece) continue;
+          if (event.results[i].isFinal) {
+            finalBuf += (finalBuf ? ' ' : '') + piece;
+          } else {
+            interimBuf += (interimBuf ? ' ' : '') + piece;
+          }
+        }
+
+        if (interimEnabled) {
+          interimEl.textContent = interimBuf ? `… ${interimBuf}` : '';
+        }
+
+        if (finalBuf) {
+          interimEl.textContent = '';
+          processWithAI(finalBuf, 'mic');
+        }
+      };
+
+      rec.onerror = (event) => {
+        if (rec !== activeRec) return;
+        if (event.error === 'no-speech' || event.error === 'aborted') {
+          return;
+        }
+        if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+          isListening = false;
+          clearTimeout(restartTimer);
+          activeRec = null;
+          interimEl.textContent = '';
+          updateMicUI();
+          syncWakeLock();
+          setStatus('Izin mikrofon ditolak browser. Izinkan akses mic di pengaturan Chrome.', 'slow');
+          return;
+        }
+        setStatus(`Error mikrofon: ${event.error}`, 'slow');
+      };
+
+      rec.onend = () => {
+        if (rec !== activeRec) return;
+        if (isListening) {
+          clearTimeout(restartTimer);
+          restartTimer = setTimeout(() => {
+            if (!isListening || rec !== activeRec) return;
+            try {
+              rec.start();
+            } catch (_) {
+              createAndStartRecognition();
+            }
+          }, 180);
+        }
+      };
+
+      activeRec = rec;
+      rec.start();
+    }
+
+    function restartRecognitionInstance() {
+      clearTimeout(restartTimer);
+      const oldRec = activeRec;
+      activeRec = null;
+      if (oldRec) {
+        try { oldRec.stop(); } catch (_) {}
+      }
+      if (isListening) {
+        try {
+          createAndStartRecognition();
+        } catch (err) {
+          setStatus(`Gagal memuat ulang mikrofon: ${err.message}`, 'slow');
+        }
+      }
     }
 
     function toggleListen() {
@@ -1029,45 +1379,28 @@ ARTI: [terjemahan natural]
 
       if (isListening) {
         isListening = false;
-        if (recognition) recognition.stop();
+        clearTimeout(restartTimer);
+        const oldRec = activeRec;
+        activeRec = null;
+        if (oldRec) {
+          try { oldRec.stop(); } catch (_) {}
+        }
+        interimEl.textContent = '';
         updateMicUI();
         setStatus('Status: Berhenti');
         syncWakeLock();
         return;
       }
 
-      recognition = new SpeechRec();
-      recognition.lang = srcLangSelect.value;
-      recognition.continuous = true;
-      recognition.interimResults = false;
-
-      recognition.onresult = (event) => {
-        for (let i = event.resultIndex; i < event.results.length; i++) {
-          if (event.results[i].isFinal) {
-            const text = event.results[i][0].transcript.trim();
-            if (text) processWithAI(text);
-          }
-        }
-      };
-
-      recognition.onerror = (event) => {
-        setStatus(`Error mikrofon: ${event.error}`, 'slow');
-      };
-
-      recognition.onend = () => {
-        if (isListening) {
-          try { recognition.start(); } catch (_) {}
-        }
-      };
-
       try {
         isListening = true;
-        recognition.start();
+        createAndStartRecognition();
         updateMicUI();
         setStatus('Status: Aktif mendengarkan...', 'fast');
         syncWakeLock();
       } catch (err) {
         isListening = false;
+        activeRec = null;
         updateMicUI();
         setStatus(`Gagal mulai mikrofon: ${err.message}`, 'slow');
       }
@@ -1078,6 +1411,15 @@ ARTI: [terjemahan natural]
     testBtn.addEventListener('click', runManualTest);
     toggleBtn.addEventListener('click', toggleListen);
     hudMicBtn.addEventListener('click', toggleListen);
+
+    interimToggleBtn.addEventListener('click', toggleInterim);
+    memoryToggleBtn.addEventListener('click', toggleMemory);
+    clearHistoryBtn.addEventListener('click', () => {
+      historyItems = [];
+      saveHistory();
+      renderHistory();
+      setStatus('Status: Riwayat percakapan dihapus.');
+    });
 
     enterHudBtn.addEventListener('click', enterHudMode);
     exitHudBtn.addEventListener('click', () => exitHudMode(false));
